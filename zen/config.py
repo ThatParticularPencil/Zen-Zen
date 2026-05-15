@@ -2,14 +2,18 @@ import json
 import os
 from typing import Any
 
-try:
-    import anthropic
-except ImportError:  # pragma: no cover
-    anthropic = None
+from dotenv import load_dotenv
 
-ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
-ANTHROPIC_MODEL = "claude-sonnet-4-20250514"
-ANTHROPIC_MAX_TOKENS = 450
+try:
+    from groq import Groq
+except ImportError:  # pragma: no cover
+    Groq = None
+
+load_dotenv()
+
+GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "")
+GROQ_MODEL = "mixtral-8x7b-32768"
+GROQ_MAX_TOKENS = 450
 
 CLASSIFIER_PROMPT = """
 You are an AI support ticket intelligence assistant.
@@ -65,37 +69,29 @@ KB article titles:
 """
 
 
-def get_anthropic_client() -> Any:
-    if not ANTHROPIC_API_KEY:
-        raise RuntimeError("Missing ANTHROPIC_API_KEY environment variable")
+def get_groq_client() -> Any:
+    if not GROQ_API_KEY:
+        raise RuntimeError("Missing GROQ_API_KEY environment variable")
 
-    client_cls = getattr(anthropic, "Anthropic", None) or getattr(anthropic, "Client", None)
-    if client_cls is None:
-        raise RuntimeError("Unsupported Anthropic SDK installation")
+    if Groq is None:
+        raise RuntimeError("Groq SDK not installed")
 
-    return client_cls(api_key=ANTHROPIC_API_KEY)
-
-
-def _extract_completion_text(response: Any) -> str:
-    if isinstance(response, dict):
-        return response.get("completion") or response.get("text") or ""
-    return getattr(response, "completion", None) or getattr(response, "text", None) or str(response)
+    return Groq(api_key=GROQ_API_KEY)
 
 
-def call_claude(prompt: str, max_tokens: int = ANTHROPIC_MAX_TOKENS) -> str:
-    client = get_anthropic_client()
+def call_claude(prompt: str, max_tokens: int = GROQ_MAX_TOKENS) -> str:
+    client = get_groq_client()
 
-    if hasattr(client, "completions"):
-        response = client.completions.create(model=ANTHROPIC_MODEL, prompt=prompt, max_tokens=max_tokens)
-    elif hasattr(client, "create"):
-        response = client.create(model=ANTHROPIC_MODEL, prompt=prompt, max_tokens_to_sample=max_tokens)
-    else:
-        raise RuntimeError("Unsupported Anthropic client APIs")
+    message = client.chat.completions.create(
+        model=GROQ_MODEL,
+        messages=[{"role": "user", "content": prompt}],
+        max_tokens=max_tokens,
+    )
 
-    text = _extract_completion_text(response)
+    text = message.choices[0].message.content.strip()
     if not text:
-        raise RuntimeError("No completion text returned from Claude")
-    return text.strip()
+        raise RuntimeError("No completion text returned from Groq")
+    return text
 
 
 def load_json_payload(raw: str) -> dict:

@@ -18,28 +18,39 @@ This portfolio project simulates how Claude can triage, route, and draft respons
 
 ## Requirements
 
-- `anthropic`
+- `groq`
 - `pydantic`
 - `rich`
+- `python-dotenv`
 
-## Usage
+## Setup
 
 1. Install dependencies:
 
 ```bash
-pip install anthropic pydantic rich
+pip install groq pydantic rich python-dotenv
 ```
 
-2. Set your Anthropic API key:
+2. Create a `.env` file in the project root:
 
 ```bash
-export ANTHROPIC_API_KEY="your_api_key_here"
+cp .env.example .env
 ```
 
-3. Run the demo:
+3. Add your Groq API key to `.env`:
+
+```
+GROQ_API_KEY="your_groq_api_key_here"
+```
+
+You can get a free Groq API key at [console.groq.com](https://console.groq.com).
+
+## Usage
+
+Run the demo:
 
 ```bash
-python zen/main.py
+python main.py
 ```
 
-If the Anthropic call fails or the API key is missing, rule-based fallback logic will still process tickets locally.
+If the Groq call fails or the API key is missing, rule-based fallback logic will still process tickets locally.
