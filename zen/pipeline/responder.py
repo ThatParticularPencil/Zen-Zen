@@ -36,6 +36,7 @@ def draft_response(
         response = ResponseResult(**payload)
         return response
     except (ValueError, ValidationError, RuntimeError) as exc:  # pragma: no cover
+        print(f"⚠️  Response draft failed for {ticket.ticket_id}: {exc}")
         return _fallback_response(ticket, classification, routing, kb_article, exc)
 
 
